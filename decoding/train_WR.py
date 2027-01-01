@@ -9,7 +9,9 @@ from utils_resp import get_resp
 from utils_ridge.DataSequence import DataSequence
 from utils_ridge.util import make_delayed
 from utils_ridge.ridge import bootstrap_ridge
+import random
 np.random.seed(42)
+random.seed(42)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

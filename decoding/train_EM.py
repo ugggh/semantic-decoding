@@ -9,7 +9,9 @@ from StimulusModel import LMFeatures
 from utils_stim import get_stim
 from utils_resp import get_resp
 from utils_ridge.ridge import ridge, bootstrap_ridge
+import random
 np.random.seed(42)
+random.seed(42)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -17,7 +19,10 @@ if __name__ == "__main__":
     parser.add_argument("--gpt", type = str, default = "perceived")
     parser.add_argument("--sessions", nargs = "+", type = int, 
         default = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 18, 20])
+    parser.add_argument("--device", type = str, default = None,
+        help = "cuda, mps, cpu, or auto. Default cuda, with MPS then CPU fallback.")
     args = parser.parse_args()
+    config.configure_device(args.device)
 
     # training stories
     stories = []

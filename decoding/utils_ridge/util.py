@@ -1,5 +1,4 @@
 import numpy as np
-import tables
 #from matplotlib.pyplot import figure, show
 import scipy.linalg
 
@@ -381,6 +380,7 @@ def plot_model_comparison_rois(corrs1, corrs2, name1, name2, roivoxels, roinames
 def save_table_file(filename, filedict):
     """Saves the variables in [filedict] in a hdf5 table file at [filename].
     """
+    import tables
     hf = tables.openFile(filename, mode="w", title="save_file")
     for vname, var in filedict.items():
         hf.createArray("/", vname, var)

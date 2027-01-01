@@ -1,6 +1,5 @@
 import numpy as np
 import torch
-torch.set_default_tensor_type(torch.FloatTensor)
 
 import config
 from utils_ridge.interpdata import lanczosfun

@@ -13,20 +13,30 @@ from EncodingModel import EncodingModel
 from StimulusModel import StimulusModel, get_lanczos_mat, affected_trs, LMFeatures
 from utils_stim import predict_word_rate, predict_word_times
 
+def gpt_checkpoint_for(experiment):
+    """Imagined speech uses the GPT checkpoint that was not trained on those stories."""
+    if experiment in ["imagined_speech"]:
+        return "imagined"
+    return "perceived"
+
+def word_rate_voxels_for(experiment):
+    """Speech-ROI word-rate model for imagined speech and perceived movies; auditory otherwise."""
+    if experiment in ["imagined_speech", "perceived_movie"]:
+        return "speech"
+    return "auditory"
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--subject", type = str, required = True)
     parser.add_argument("--experiment", type = str, required = True)
     parser.add_argument("--task", type = str, required = True)
+    parser.add_argument("--device", type = str, default = None,
+        help = "cuda, mps, cpu, or auto. Default cuda, with MPS then CPU fallback.")
     args = parser.parse_args()
+    config.configure_device(args.device)
     
-    # determine GPT checkpoint based on experiment
-    if args.experiment in ["imagined_speech"]: gpt_checkpoint = "imagined"
-    else: gpt_checkpoint = "perceived"
-
-    # determine word rate model voxels based on experiment
-    if args.experiment in ["imagined_speech", "perceived_movies"]: word_rate_voxels = "speech"
-    else: word_rate_voxels = "auditory"
+    gpt_checkpoint = gpt_checkpoint_for(args.experiment)
+    word_rate_voxels = word_rate_voxels_for(args.experiment)
 
     # load responses
     hf = h5py.File(os.path.join(config.DATA_TEST_DIR, "test_response", args.subject, args.experiment, args.task + ".hf5"), "r")
@@ -45,7 +55,7 @@ if __name__ == "__main__":
     # load models
     load_location = os.path.join(config.MODEL_DIR, args.subject)
     word_rate_model = np.load(os.path.join(load_location, "word_rate_model_%s.npz" % word_rate_voxels), allow_pickle = True)
-    encoding_model = np.load(os.path.join(load_location, "encoding_model_%s.npz" % gpt_checkpoint))
+    encoding_model = np.load(os.path.join(load_location, "encoding_model_%s.npz" % gpt_checkpoint), allow_pickle = True)
     weights = encoding_model["weights"]
     noise_model = encoding_model["noise_model"]
     tr_stats = encoding_model["tr_stats"]
@@ -61,7 +71,7 @@ if __name__ == "__main__":
     lanczos_mat = get_lanczos_mat(word_times, tr_times)
 
     # decode responses
-    decoder = Decoder(word_times, config.WIDTH)
+    decoder = Decoder(word_times, config.WIDTH, extensions = config.EXTENSIONS)
     sm = StimulusModel(lanczos_mat, tr_stats, word_stats[0], device = config.SM_DEVICE)
     for sample_index in range(len(word_times)):
         trs = affected_trs(decoder.first_difference(), sample_index, lanczos_mat)

@@ -14,7 +14,10 @@ if __name__ == "__main__":
     parser.add_argument("--metrics", nargs = "+", type = str, default = ["WER", "BLEU", "METEOR", "BERT"])
     parser.add_argument("--references", nargs = "+", type = str, default = [])
     parser.add_argument("--null", type = int, default = 10)
+    parser.add_argument("--device", type = str, default = None,
+        help = "cuda, mps, cpu, or auto. Default cuda, with MPS then CPU fallback.")
     args = parser.parse_args()
+    config.configure_device(args.device)
     
     if len(args.references) == 0:
         args.references.append(args.task)
@@ -34,7 +37,7 @@ if __name__ == "__main__":
 
     # load prediction transcript
     pred_path = os.path.join(config.RESULT_DIR, args.subject, args.experiment, args.task + ".npz")
-    pred_data = np.load(pred_path)
+    pred_data = np.load(pred_path, allow_pickle = True)
     pred_words, pred_times = pred_data["words"], pred_data["times"]
 
     # generate null sequences
@@ -68,12 +71,12 @@ if __name__ == "__main__":
             window_zscores[(reference, mname)] = (window_scores[(reference, mname)] 
                                                   - window_null_scores.mean(0)) / window_null_scores.std(0)
 
-            # get raw score and normalized score for the entire story
-            story_scores[(reference, mname)] = metric.score(ref = ref_windows, pred = pred_windows)
-            story_zscores[(reference, mname)] = (story_scores[(reference, mname)].mean()
+            # Paper story similarity is the mean of the 20 s window scores, not a second copy of the window scores.
+            story_scores[(reference, mname)] = float(np.mean(window_scores[(reference, mname)]))
+            story_zscores[(reference, mname)] = (story_scores[(reference, mname)]
                                                  - story_null_scores.mean()) / story_null_scores.std()
     
-    save_location = os.path.join(config.REPO_DIR, "scores", args.subject, args.experiment)
+    save_location = os.path.join(config.SCORE_DIR, args.subject, args.experiment)
     os.makedirs(save_location, exist_ok = True)
     np.savez(os.path.join(save_location, args.task), 
              window_scores = window_scores, window_zscores = window_zscores, 
