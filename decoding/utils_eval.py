@@ -8,7 +8,7 @@ from Decoder import Decoder, Hypothesis
 from LanguageModel import LanguageModel
 
 from jiwer import wer
-from datasets import load_metric
+from evaluate import load as load_metric
 from bert_score import BERTScorer
 
 BAD_WORDS_PERCEIVED_SPEECH = frozenset(["sentence_start", "sentence_end", "br", "lg", "ls", "ns", "sp"])
@@ -20,7 +20,7 @@ def load_transcript(experiment, task):
     else: skip_words = BAD_WORDS_OTHER_TASKS
     grid_path = os.path.join(config.DATA_TEST_DIR, "test_stimulus", experiment, task.split("_")[0] + ".TextGrid")
     transcript_data = {}
-    with open(grid_path) as f: 
+    with open(grid_path, encoding = "utf-8") as f: 
         grid = TextGrid(f.read())
         if experiment == "perceived_speech": transcript = grid.tiers[1].make_simple_transcript()
         else: transcript = grid.tiers[0].make_simple_transcript()
@@ -80,9 +80,9 @@ class WER(object):
         scores = []
         for ref_seg, pred_seg in zip(ref, pred):
             if len(ref_seg) == 0 : error = 1.0
-            else: error = wer(ref_seg, pred_seg)
+            else: error = wer(" ".join(ref_seg), " ".join(pred_seg))
             if self.use_score: scores.append(1 - error)
-            else: use_score.append(error)
+            else: scores.append(error)
         return np.array(scores)
     
 """
@@ -96,8 +96,14 @@ class BLEU(object):
     def score(self, ref, pred):
         results = []
         for r, p in zip(ref, pred):
-            self.metric.add_batch(predictions=[p], references=[[r]])
-            results.append(self.metric.compute(max_order = self.n)["bleu"])
+            # evaluate's BLEU metric expects strings, not token lists.
+            ref_text = " ".join(r)
+            pred_text = " ".join(p)
+            if len(ref_text.strip()) == 0 or len(pred_text.strip()) == 0:
+                results.append(0.0)
+                continue
+            results.append(self.metric.compute(
+                predictions = [pred_text], references = [[ref_text]], max_order = self.n)["bleu"])
         return np.array(results)
     
 """
@@ -121,7 +127,9 @@ BERTScore (https://arxiv.org/abs/1904.09675)
 """
 class BERTSCORE(object):
     def __init__(self, idf_sents=None, rescale = True, score = "f"):
-        self.metric = BERTScorer(lang = "en", rescale_with_baseline = rescale, idf = (idf_sents is not None), idf_sents = idf_sents)
+        self.metric = BERTScorer(
+            lang = "en", rescale_with_baseline = rescale, idf = (idf_sents is not None),
+            idf_sents = idf_sents, device = config.DEVICE)
         if score == "precision": self.score_id = 0
         elif score == "recall": self.score_id = 1
         else: self.score_id = 2
