@@ -9,7 +9,8 @@ def load_textgrids(stories, data_dir: str):
     grids = {}
     for story in stories:
         grid_path = os.path.join(base, "%s.TextGrid" % story)
-        grids[story] = TextGrid(open(grid_path).read())
+        with open(grid_path, encoding = "utf-8") as handle:
+            grids[story] = TextGrid(handle.read())
     return grids
 
 class TRFile(object):

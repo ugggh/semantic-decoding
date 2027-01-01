@@ -1,6 +1,5 @@
 import numpy as np
 import torch
-torch.set_default_tensor_type(torch.FloatTensor)
 
 class EncodingModel():
     """class for computing the likelihood of observing brain recordings given a word sequence

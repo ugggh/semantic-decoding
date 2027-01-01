@@ -13,10 +13,11 @@ class Decoder(object):
     def first_difference(self):
         """get first index where hypotheses on the beam differ
         """
-        words_arr = np.array([hypothesis.words for hypothesis in self.beam])
-        if words_arr.shape[0] == 1: return words_arr.shape[1]
-        for index in range(words_arr.shape[1]): 
-            if len(set(words_arr[:, index])) > 1: return index
+        sequences = [hypothesis.words for hypothesis in self.beam]
+        if len(sequences) == 1: return len(sequences[0])
+        width = min(len(words) for words in sequences)
+        for index in range(width):
+            if len(set(words[index] for words in sequences)) > 1: return index
         return 0
     
     def time_window(self, sample_index, seconds, floor = 0):

@@ -8,7 +8,7 @@ class GPT():
     """
     def __init__(self, path, vocab, device = 'cpu'): 
         self.device = device
-        self.model = AutoModelForCausalLM.from_pretrained(path).eval().to(self.device)
+        self.model = AutoModelForCausalLM.from_pretrained(path, local_files_only = True).eval().to(self.device)
         self.vocab = vocab
         self.word2id = {w : i for i, w in enumerate(self.vocab)}
         self.UNK_ID = self.word2id['<unk>']
