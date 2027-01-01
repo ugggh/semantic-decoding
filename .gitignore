@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+data_lm/
+data_train/
+data_test/
+models/
+results/
+scores/
+*.hf5
+.DS_Store

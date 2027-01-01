@@ -1,0 +1,21 @@
+# Pinned environment for Python 3.12 on Linux and native Windows.
+# Install an NVIDIA build of torch first when using a CUDA GPU, then:
+#   python -m pip install -r requirements.txt
+#
+# RTX 50-series GPUs need a PyTorch build with CUDA 12.8 or newer.
+# torch 2.16.0 CUDA wheels are published for CUDA 13.2:
+#   python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cu132
+# CUDA 12.8 wheels are available through torch 2.11.0:
+#   python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+
+numpy==2.6.0
+scipy==1.18.1
+h5py==3.16.0
+torch==2.16.0
+transformers==5.27.1
+jiwer==4.0.0
+evaluate==0.4.6
+bert-score==0.3.13
+nltk==3.10.4
+matplotlib==3.11.2
+pytest==9.2.0
